@@ -1,13 +1,14 @@
 import { CATEGORIES, DEFAULT_TASKS, validCards } from "./data/tasks.js";
 import { el, button, heading, openModal, icon } from "./views.js";
 
-export function editorView(initialCards, onSave, onHome) {
+export function editorView(initialCards, onSave, onHome, { shared = () => false, sharePanel = null } = {}) {
   let cards = structuredClone(initialCards);
   const root = el("section", "editor-page");
   const top = el("div", "game-heading");
   top.append(heading("TALIA WASZEJ EKIPY", "Dobre zadania robią noc.", "Dopracuj żarty, dodaj własne wyzwania i zdecyduj, co trafia do gry."),
     button("Wróć", onHome, "button subtle"));
   root.append(top);
+  if (sharePanel) root.append(sharePanel);
   const stats = el("p", "editor-stats");
   const toolbar = el("div", "editor-toolbar panel");
   const search = el("input");
@@ -40,7 +41,7 @@ export function editorView(initialCards, onSave, onHome) {
 
   function commit() {
     const saved = onSave(structuredClone(cards));
-    status.textContent = saved ? "Zapisano na tym urządzeniu." : "Zmiany są tylko w pamięci. Zapis na urządzeniu nie powiódł się.";
+    status.textContent = shared() ? "Zapisano we wspólnej talii." : saved ? "Zapisano na tym urządzeniu." : "Zmiany są tylko w pamięci. Zapis na urządzeniu nie powiódł się.";
     draw();
   }
   function draw() {
@@ -124,7 +125,8 @@ export function editorView(initialCards, onSave, onHome) {
       };
       if (!validCards([updated])) { error.textContent = "Wpisz treść od 1 do 500 znaków i wybierz kategorię."; return; }
       if (!card && cards.length >= 5000) { error.textContent = "Limit wynosi 5000 kart."; return; }
-      if (card) cards = cards.map(item => item.id === card.id ? updated : item);
+      // Podczas edycji ktoś inny mógł usunąć tę kartę ze wspólnej talii; zapis ją przywraca.
+      if (cards.some(item => item.id === updated.id)) cards = cards.map(item => item.id === updated.id ? updated : item);
       else cards.push(updated);
       modal.close();
       commit();
@@ -136,7 +138,7 @@ export function editorView(initialCards, onSave, onHome) {
     let deleted = false;
     const body = el("div");
     body.append(el("p", "task-text", card.text),
-      el("p", "muted small", "Usuniesz tę kartę z talii zapisanej w tej przeglądarce. Własnych zadań nie odzyskasz przez przywrócenie zestawu początkowego."));
+      el("p", "muted small", `${shared() ? "Usuniesz tę kartę u wszystkich, którzy korzystają ze wspólnej talii." : "Usuniesz tę kartę z talii zapisanej w tej przeglądarce."} Własnych zadań nie odzyskasz przez przywrócenie zestawu początkowego.`));
     const controls = el("div", "actions");
     controls.append(button("Anuluj", () => modal.close(), "button subtle"),
       button("Usuń zadanie", () => {
@@ -159,9 +161,13 @@ export function editorView(initialCards, onSave, onHome) {
       modal.close();
       commit();
     }, "button primary"), button("Anuluj", () => modal.close(), "button subtle"));
-    modal = openModal("Przywrócić zestaw początkowy?", el("p", "muted", "Własne karty i zmiany zostaną usunięte z edytora. Tej operacji nie można cofnąć."), controls, () => modal.close());
+    modal = openModal("Przywrócić zestaw początkowy?", el("p", "muted", `Własne karty i zmiany zostaną usunięte ${shared() ? "u wszystkich, którzy korzystają ze wspólnej talii" : "z edytora"}. Tej operacji nie można cofnąć.`), controls, () => modal.close());
   }
   [search, category, activity].forEach(input => input.addEventListener("input", draw));
   draw();
+  root.updateCards = next => {
+    cards = structuredClone(next);
+    draw();
+  };
   return root;
 }

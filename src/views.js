@@ -194,8 +194,12 @@ export function homeView(game, cards, actions) {
   root.append(steps);
   const banner = el("div", "deck-banner");
   const text = el("div");
-  text.append(el("h3", "", "Wasza impreza. Wasze zadania."),
-    el("p", "muted", `${cards.filter(card => card.enabled).length} aktywnych kart z Waszych materiałów. Dodaj własne albo dopracuj te, które już są.`));
+  const deckInfo = el("p", "muted");
+  root.updateCards = next => {
+    deckInfo.textContent = `${next.filter(card => card.enabled).length} aktywnych kart z Waszych materiałów. Dodaj własne albo dopracuj te, które już są.`;
+  };
+  root.updateCards(cards);
+  text.append(el("h3", "", "Wasza impreza. Wasze zadania."), deckInfo);
   const edit = withIcon("Przejrzyj zadania", "card", actions.editor, "button subtle");
   edit.disabled = !!game && game.phase !== "finished";
   if (edit.disabled) text.append(el("p", "muted small", "Edytor będzie dostępny po zakończeniu bieżącej gry."));
@@ -234,18 +238,25 @@ export function setupView(cards, initialNames, actions) {
   }
   select.addEventListener("change", drawFields);
   drawFields();
-  const activeCount = cards.filter(card => card.enabled).length;
-  const reviewCount = cards.filter(card => card.needsReview && !card.enabled).length;
   const note = el("div", "setup-note");
-  note.append(icon("card"), el("p", "", `${activeCount} aktywnych kart · ${reviewCount} wyłączonych do przeglądu.`));
+  const deckInfo = el("p");
+  note.append(icon("card"), deckInfo);
   const error = el("p", "error");
   error.setAttribute("role", "alert");
   const controls = el("div", "actions");
   const submit = button("Rozpocznij grę →", () => {}, "button primary");
   submit.type = "submit";
-  submit.disabled = activeCount === 0;
   controls.append(submit, button("Wróć", actions.home, "button subtle"));
-  if (!activeCount) controls.append(button("Edytuj zadania", actions.editor, "button subtle"));
+  const edit = button("Edytuj zadania", actions.editor, "button subtle");
+  root.updateCards = next => {
+    const activeCount = next.filter(card => card.enabled).length;
+    const reviewCount = next.filter(card => card.needsReview && !card.enabled).length;
+    deckInfo.textContent = `${activeCount} aktywnych kart · ${reviewCount} wyłączonych do przeglądu.`;
+    submit.disabled = activeCount === 0;
+    if (activeCount) edit.remove();
+    else controls.append(edit);
+  };
+  root.updateCards(cards);
   form.append(countRow, fields, note, el("p", "muted small", "Kolejność na liście to kolejność tur. Jeden pionek na osobę, żadnego zbijania."), error, controls);
   form.addEventListener("submit", event => {
     event.preventDefault();

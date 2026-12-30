@@ -58,7 +58,7 @@ Stan gry i edytowana talia zapisują się w `localStorage` tej przeglądarki. Po
 - Usunięcie danych witryny usuwa zapis; tryb prywatny może nie zachować go po zamknięciu.
 - Błąd pamięci wyświetla ostrzeżenie, ale pozwala kontynuować grę w pamięci.
 - Używaj jednej aktywnej karty gry. Zmiana zapisu w innej karcie wstrzymuje sterowanie.
-- Gra nie wysyła danych do usług zewnętrznych, nie odczytuje historii przeglądarki ani nie publikuje treści.
+- Dopóki nie udostępnisz talii, gra nie wysyła danych do usług zewnętrznych. Wspólna talia wysyła do Firebase wyłącznie karty zadań. Gra nie odczytuje historii przeglądarki ani nie publikuje treści.
 - Serwer nasłuchuje tylko na lokalnym komputerze. Nie jest to gra sieciowa.
 
 Źródła i pominięcia podczas transkrypcji opisano w [docs/materialy.md](docs/materialy.md). Oryginały `pytania` i oba zdjęcia pozostają bez zmian.
@@ -78,13 +78,28 @@ Gra działa na GitHub Pages jako statyczna strona. Nie wymaga Node.js, Pythona n
 
 **Prywatność:** strona i początkowa talia `src/data/tasks.js` będą publiczne. Przed publikacją przejrzyj nazwy i treści kart; wyłączenie karty nie ukrywa jej treści przed osobą przeglądającą kod. Do działania nie są potrzebne oryginalne zdjęcia, plik `pytania`, katalog `.trae`, `.vercel`, testy ani konfiguracja Vercel. Nie wgrywaj ich do publicznego repozytorium, jeśli nie chcesz ich udostępniać.
 
-Imiona wpisane w grze, postęp i zmiany z edytora pozostają w pamięci przeglądarki użytkownika. Nie synchronizują się między urządzeniami ani z GitHub. Zapis z lokalnego adresu lub Vercel nie przeniesie się automatycznie na adres Pages. Hosting nie dodaje rozgrywki sieciowej, nadal gracie na jednym ekranie.
+Imiona wpisane w grze i postęp pozostają w pamięci przeglądarki użytkownika. Zmiany z edytora również, chyba że włączysz wspólną talię (niżej). Zapis z lokalnego adresu lub Vercel nie przeniesie się automatycznie na adres Pages. Hosting nie dodaje rozgrywki sieciowej, nadal gracie na jednym ekranie.
+
+## Wspólna talia na wielu urządzeniach
+
+Opcjonalnie zadania można edytować razem, na żywo, z wielu urządzeń. Dane trzyma Firebase Realtime Database.
+
+1. Na https://console.firebase.google.com utwórz projekt, a w nim „Realtime Database” w trybie „locked mode”.
+2. W zakładce „Rules” wklej zawartość `database.rules.json` i kliknij „Publish”.
+3. Adres bazy wpisz w `src/config.js` i opublikuj stronę.
+4. W aplikacji otwórz „Zadania → Udostępnij talię” i roześlij link.
+
+- Każdy, kto ma link, może dodawać, zmieniać i usuwać karty. Nie wrzucaj linku do publicznego repozytorium.
+- Synchronizują się tylko zadania. Rozpoczęta gra korzysta z kopii talii, więc zmiany działają od następnej partii.
+- Gdy dwie osoby zmienią tę samą kartę, wygrywa ostatni zapis. Zmiany różnych kart się nie nadpisują.
+- Bez internetu działa ostatnia wczytana talia, a zmiany wysyłają się po odzyskaniu połączenia.
+- „Odłącz” przywraca na urządzeniu jego własną talię. Wspólna pozostaje w bazie; usuniesz ją w konsoli Firebase.
 
 ## Testy
 
 Po uruchomieniu serwera wejdź na:
 
-**http://127.0.0.1:8080/tests/**: 25 testów reguł, edycji uczestników, talii, walidacji i zapisu.
+**http://127.0.0.1:8080/tests/**: 32 testy reguł, edycji uczestników, talii, walidacji, zapisu i synchronizacji.
 
 Testy interfejsu wykonuj wyłącznie w oddzielnym profilu testowym. Tymczasowo zastępują lokalną talię i grę, a po zakończeniu przywracają poprzednie wartości. Nie uruchamiaj ich obok własnej rozgrywki:
 

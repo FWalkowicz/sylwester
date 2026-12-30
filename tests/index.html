@@ -8,6 +8,7 @@
   <script type="module">
     import { results } from "./game.test.js";
     import "./storage.test.js";
+    import "./sync.test.js";
     for (const result of results) {
       const item = document.createElement("li");
       item.textContent = `${result.ok ? "OK" : "BŁĄD"}: ${result.name}${result.error ? ": " + result.error : ""}`;

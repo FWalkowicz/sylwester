@@ -195,6 +195,10 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--lime); c
 .rules-body li { margin-bottom: 14px; color: #dedce5; }
 .rules-body p { font-size: 13px; margin-top: 20px; }
 .editor-page { margin-bottom: 40px; }
+.share-panel { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; padding: 20px; margin-bottom: 24px; }
+.share-copy { flex: 1 1 300px; min-width: 0; }
+.share-copy h2 { margin: 0 0 6px; }
+.share-link { width: 100%; margin-top: 10px; }
 .editor-stats { color: var(--purple); font-size: 13px; margin-bottom: 20px; }
 .editor-toolbar { display: flex; flex-wrap: wrap; gap: 12px; padding: 18px; margin-bottom: 12px; }
 .editor-toolbar input { flex: 1; min-width: 180px; }

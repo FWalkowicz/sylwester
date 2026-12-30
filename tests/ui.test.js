@@ -1,8 +1,10 @@
 import { createGame, rollGame } from "../src/game.js";
 import { DEFAULT_TASKS } from "../src/data/tasks.js";
 import { KEYS } from "../src/storage.js";
+import { SHARED_KEY } from "../src/sync.js";
 
-const backups = Object.fromEntries(Object.values(KEYS).map(key => [key, localStorage.getItem(key)]));
+const backups = Object.fromEntries([...Object.values(KEYS), SHARED_KEY].map(key => [key, localStorage.getItem(key)]));
+localStorage.removeItem(SHARED_KEY);
 let frame;
 let doc;
 let win;

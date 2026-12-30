@@ -3,6 +3,9 @@ import { BOARD } from "./board.js";
 import { createGame, rollGame, advanceTurn, updatePlayers, validatePlayerCount } from "./game.js";
 import { createStorage, KEYS } from "./storage.js";
 import { editorView } from "./editor.js";
+import { DATABASE_URL } from "./config.js";
+import { createSync, codeFromHash } from "./sync.js";
+import { shareView } from "./share.js";
 import { el, button, withIcon, icon, homeView, setupView, gameView, endView, openModal, rulesModal, playersModal } from "./views.js";
 
 const app = document.querySelector("#app");
@@ -23,6 +26,48 @@ let screen = "home";
 let busy = false;
 let locked = false;
 let setupNames;
+let view;
+let share;
+let localStatus;
+
+// Wspólna talia ma osobny zapis. Własne karty z tego urządzenia pozostają nietknięte.
+const sync = DATABASE_URL ? createSync({
+  url: DATABASE_URL,
+  onChange: () => {
+    if (sync.code) cards = sync.cards();
+    view?.updateCards?.(cards);
+    share?.update();
+    drawLocalStatus();
+  },
+  onReject: () => warn("Baza odrzuciła ostatnią zmianę zadań. Przywrócono wspólną wersję."),
+}) : null;
+const shareLink = () => `${location.origin}${location.pathname}#ekipa=${sync.code}`;
+function joinDeck() {
+  const code = codeFromHash(location.hash) || sync?.savedCode();
+  if (!sync || !code) return;
+  sync.join(code);
+  history.replaceState(null, "", shareLink());
+  cards = sync.cards();
+}
+async function shareDeck() {
+  await sync.create(cards);
+  history.replaceState(null, "", shareLink());
+  share?.update();
+}
+function leaveDeck() {
+  const unsent = sync.waiting ? ` Niewysłane zmiany (${sync.waiting}) przepadną.` : "";
+  confirm("Odłączyć wspólną talię?", `To urządzenie wróci do własnych zadań. Wspólna talia zostanie u osób z linkiem.${unsent}`, () => {
+    sync.leave();
+    history.replaceState(null, "", location.pathname);
+    cards = storage.load("cards") || structuredClone(DEFAULT_TASKS);
+    render();
+  });
+}
+function drawLocalStatus() {
+  if (!localStatus) return;
+  localStatus.textContent = sync?.code ? (sync.status === "online" ? "Wspólna talia" : "Wspólna talia · offline") :
+    storage.available ? "Gramy lokalnie" : "Tylko w pamięci";
+}
 
 function navigate(next) {
   if (locked) return;
@@ -153,7 +198,8 @@ function render() {
   nav.append(editorButton, button("Jak grać", actions.rules, "nav-link"));
   const right = el("div", "header-right");
   const local = el("span", "local-status");
-  local.append(el("span", "live-dot"), document.createTextNode(storage.available ? "Gramy lokalnie" : "Tylko w pamięci"));
+  local.append(el("span", "live-dot"), localStatus = el("span"));
+  drawLocalStatus();
   right.append(local, withIcon("Pełny ekran", "expand", fullscreen, "button subtle small-button"));
   header.append(brand, nav, right);
   const main = el("main");
@@ -162,14 +208,20 @@ function render() {
   noticeArea.setAttribute("role", "status");
   drawNotices();
   main.append(noticeArea);
-  if (screen === "home") main.append(homeView(game, cards, actions));
-  else if (screen === "setup") main.append(setupView(cards, setupNames, actions));
-  else if (screen === "editor") main.append(editorView(cards, next => {
-    if (locked) return false;
-    cards = next;
-    return storage.save("cards", cards);
-  }, actions.home));
-  else if (game) main.append(game.phase === "finished" && !busy ? endView(game, actions) : gameView(game, busy, actions));
+  view = null;
+  share = null;
+  if (screen === "home") view = homeView(game, cards, actions);
+  else if (screen === "setup") view = setupView(cards, setupNames, actions);
+  else if (screen === "editor") {
+    if (sync) share = shareView(sync, shareLink, { onShare: shareDeck, onLeave: leaveDeck });
+    view = editorView(cards, next => {
+      if (locked) return false;
+      if (sync?.code) { sync.save(next); return true; }
+      cards = next;
+      return storage.save("cards", cards);
+    }, actions.home, { shared: () => !!sync?.code, sharePanel: share?.root });
+  } else if (game) view = game.phase === "finished" && !busy ? endView(game, actions) : gameView(game, busy, actions);
+  if (view) main.append(view);
   const footer = el("footer", "site-footer");
   const safe = el("span", "footer-note");
   safe.append(icon("spark"), document.createTextNode("Dobra zabawa, zero presji. Każde zadanie możesz pominąć. Toasty mogą być bezalkoholowe."));
@@ -189,4 +241,10 @@ window.addEventListener("storage", event => {
   controls.append(button("Wczytaj aktualny zapis", () => location.reload(), "button primary"));
   openModal("Gra zmieniła się w innej karcie.", el("p", "muted", "Sterowanie zostało wstrzymane, aby nie nadpisać postępu. Korzystaj z jednego aktywnego ekranu."), controls, () => {});
 });
+window.addEventListener("hashchange", () => {
+  const code = codeFromHash(location.hash);
+  if (sync && code && code !== sync.code) location.reload();
+});
+window.addEventListener("online", () => sync?.flush());
+joinDeck();
 render();

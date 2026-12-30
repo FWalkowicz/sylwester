@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "decks": {
+      "$deck": {
+        ".read": "$deck.length >= 20",
+        ".write": "$deck.length >= 20 && newData.child('createdAt').isNumber()",
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "cards": {
+          "$card": {
+            ".validate": "$card.length <= 80 && newData.hasChildren(['text', 'category', 'source', 'enabled', 'needsReview', 'order'])",
+            "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500" },
+            "category": { ".validate": "newData.val() === 'Wyzwanie' || newData.val() === 'Dla grupy' || newData.val() === 'Minigra' || newData.val() === 'Toast'" },
+            "source": { ".validate": "newData.isString() && newData.val().length <= 100" },
+            "enabled": { ".validate": "newData.isBoolean()" },
+            "needsReview": { ".validate": "newData.isBoolean()" },
+            "order": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
