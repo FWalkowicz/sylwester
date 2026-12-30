@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testy gry</title></head>
+<body>
+  <h1>Testy Sylwestrowego Chińczyka</h1>
+  <p id="summary">Uruchamianie…</p><ol id="results"></ol>
+  <a href="../">Wróć do gry</a>
+  <script type="module">
+    import { results } from "./game.test.js";
+    import "./storage.test.js";
+    for (const result of results) {
+      const item = document.createElement("li");
+      item.textContent = `${result.ok ? "OK" : "BŁĄD"}: ${result.name}${result.error ? ": " + result.error : ""}`;
+      item.style.color = result.ok ? "darkgreen" : "crimson";
+      document.querySelector("#results").append(item);
+    }
+    const failed = results.filter(result => !result.ok).length;
+    document.querySelector("#summary").textContent = `${results.length - failed}/${results.length} testów zaliczonych. Błędy: ${failed}.`;
+    document.body.dataset.failed = String(failed);
+  </script>
+</body>
+</html>
