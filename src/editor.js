@@ -74,7 +74,9 @@ export function editorView(initialCards, onSave, onHome) {
       });
       toggle.dataset.cardIndex = String(cards.findIndex(item => item.id === card.id));
       toggleLabel.append(toggle, el("span", "", card.enabled ? "Aktywne" : "Wyłączone"));
-      controls.append(toggleLabel, button("Edytuj", () => editCard(card), "button subtle small-button"));
+      const remove = button("Usuń", () => removeCard(card), "button subtle small-button");
+      remove.setAttribute("aria-label", `Usuń zadanie: ${card.text}`);
+      controls.append(toggleLabel, button("Edytuj", () => editCard(card), "button subtle small-button"), remove);
       row.append(symbol, copy, controls);
       list.append(row);
     });
@@ -128,6 +130,26 @@ export function editorView(initialCards, onSave, onHome) {
       commit();
     });
     modal = openModal(card ? "Edytuj zadanie" : "Wasz nowy pomysł", form, el("div"), () => modal.close());
+  }
+  function removeCard(card) {
+    let modal;
+    let deleted = false;
+    const body = el("div");
+    body.append(el("p", "task-text", card.text),
+      el("p", "muted small", "Usuniesz tę kartę z talii zapisanej w tej przeglądarce. Własnych zadań nie odzyskasz przez przywrócenie zestawu początkowego."));
+    const controls = el("div", "actions");
+    controls.append(button("Anuluj", () => modal.close(), "button subtle"),
+      button("Usuń zadanie", () => {
+        if (deleted) return;
+        cards = cards.filter(item => item.id !== card.id);
+        deleted = true;
+        commit();
+        modal.close();
+      }, "button primary"));
+    modal = openModal("Usunąć zadanie?", body, controls, () => modal.close());
+    modal.addEventListener("close", () => {
+      if (deleted && !document.querySelector("dialog[open]")) search.focus();
+    });
   }
   function reset() {
     let modal;

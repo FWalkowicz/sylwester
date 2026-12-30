@@ -209,7 +209,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--lime); c
 .category-tag { color: var(--purple); }
 .review-tag { color: #e6c98e; background: #3d3424; border-radius: 4px; padding: 1px 6px; }
 .task-text { margin: 6px 0; font-size: 17px; overflow-wrap: anywhere; }
-.task-controls { display: flex; align-items: center; gap: 22px; }
+.task-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .toggle-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; cursor: pointer; min-width: 114px; }
 .editor-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 25px 0; }
 .empty-state { text-align: center; color: var(--muted); padding: 60px 20px; }
